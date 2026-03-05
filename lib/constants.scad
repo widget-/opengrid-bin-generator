@@ -38,6 +38,8 @@ snap_bottom_edge_chamfer = 0.2;
 snap_clip_width = 10.8;
 snap_clip_depth = 0.4;
 
+grid_clip_height = 1.8;
+
 snap_clip_edges_normal = [LEFT, FRONT, RIGHT, BACK];
 snap_clip_edges_directional = [LEFT, FRONT, RIGHT];
 snap_clip_wings = [LEFT+FRONT, RIGHT+FRONT, LEFT+BACK, RIGHT+BACK];
