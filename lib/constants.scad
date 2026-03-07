@@ -1,4 +1,7 @@
-include <BOSL2/constants.scad>
+LEFT = 90;
+BACK = 180;
+RIGHT = 270;
+FRONT = 0;
 
 // measurements
 snap_body_width = 24.8;
@@ -21,7 +24,7 @@ basic_nub_fillet_radius = 15;
 
 
 back_cut_length = 12.4;
-back_cut_thickness = 0.6;
+back_cut_thickness = 1;
 back_cut_offset_to_top = 0.6;
 
 side_cut_thickness = 0.4; //0.1

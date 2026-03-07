@@ -1,5 +1,6 @@
 
 include <../lib/distributors.scad>
+include <../lib/math.scad>
 
 /** Chamfered square */
 module zchamfered_cube(size=[0, 0, 0], chamfer=0) {

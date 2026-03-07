@@ -15,9 +15,9 @@ and Jan's work here: https://github.com/jp-embedded/opengrid
 The openGrid system is created by David D. https://www.printables.com/model/1214361-opengrid-walldesk-mounting-framework-and-ecosystem
 */
 
-include <BOSL2/std.scad>
+// include <BOSL2/std.scad>
 include <./lib/constants.scad>
-include <./lib/snap.scad>
+include <./modules/snap.scad>
 
 
 /* [Size settings] */
@@ -28,7 +28,7 @@ width = 2; //[1:0.5:20]
 length = 2; //[1:0.5:20]
 
 // Height, in mm, of the bin. Does not include the height of the base snap.
-height = 10; //[5:5:300]
+height = 100; //[5:5:300]
 
 /* [Snap Body Settings] */
 
@@ -44,11 +44,18 @@ snap_clip_thickness_fill = false;
 // If the top row has directional snaps, the bin will have to be inserted at an angle. However, the hold will be much stronger, and it can be e.g. wall-mounted if you wanted to.
 snap_directional_top_row = true;
 
-// Only keep the clips along the outside edge. Recommended, especially with larger bins.
-outer_snap_clips_only = true;
+// Only keep the clips along the outside edge. Makes larger bins easier to insert/remove.  Auto sets it to true for full-size snaps and false for thinner snaps.
+outer_snap_clips_only = "auto";//["auto", true, false]
 
 // Double the wall thickness of the snap clips, which will make them harder to remove.
 strong_clips = false;
+
+/* [Bin settings] */
+// Adds a small chamfer to the top of the bin, which allows them to stack easier and looks a bit nicer.
+top_chamfer = true;
+
+// Adds an inner ridge at the top of the bin walls to allow bins to snap into each other or add lids.
+top_clips = true;
 
 /* [Print settings] */
 // Wall thickness. Should be a multiple of your printer's line width.
@@ -64,7 +71,7 @@ fast_preview = true; // Lower-resolution previews
 
 /* [Hidden] */
 
-back_cut_offset_to_edge = strong_clips ? 1.4 : 0.7;
+back_cut_offset_to_edge = strong_clips ? 1.4 : 1;
 snap_clip_thickness = snap_clip_thickness_fill
     ? (max(snap_thickness - 2.8, 2))
     : (snap_thickness == 6.8 ? 2 : 1.8); // TODO check if this difference is necessary
@@ -77,10 +84,12 @@ snap_clip_vertical_offset = snap_clip_thickness_fill == "fill"
 bin_outer_chamfer = snap_body_corner_chamfer - snap_corner_edge_height * sqrt(2);
 bin_inner_chamfer = snap_body_corner_chamfer - wall_thickness * 2 * sqrt(2);
 
+use_outer_snap_clips_only = outer_snap_clips_only == "auto" ? (snap_thickness == 6.8) : outer_snap_clips_only;
+
 module bin_shell() {
-    $overlap = 0.02; // pls render well
-    diff()
+    $overlap = 0.01;
     up((snap_grid_spacing - snap_body_width) / 2)
+    diff()
 
     // base to connect snaps to full size of bin walls
     cuboid([width * snap_grid_spacing, length * snap_grid_spacing, wall_thickness], chamfer=bin_outer_chamfer, edges="Z", anchor=BOTTOM) {
@@ -106,50 +115,91 @@ module bin_shell() {
                 chamfer=bin_inner_chamfer,
             );
         }
-
-
-        // attach(TOP, BOTTOM, overlap=wall_thickness)
-        // cuboid(
-        //     [
-        //         width * snap_grid_spacing,
-        //         length * snap_grid_spacing,
-        //         height - (snap_grid_spacing - snap_body_width) / 2
-        //     ], 
-        //     chamfer=bin_outer_chamfer,
-        //     edges="Z",
-        // )
-        // attach(TOP, TOP, inside=true)
-        // cuboid(
-        //     [
-        //         width * snap_grid_spacing - wall_thickness * 2,
-        //         length * snap_grid_spacing - wall_thickness * 2,
-        //         height - (snap_grid_spacing - snap_body_width) / 2 + .01
-        //     ], 
-        //     chamfer=bin_inner_chamfer, 
-        //     edges="Z",
-        // )
-        // attach(TOP, TOP, inside=true)
-        // prismoid(
-        //     size1=[
-        //         width * snap_grid_spacing - wall_thickness * 2,
-        //         length * snap_grid_spacing - wall_thickness * 2
-        //     ], 
-        //     size2=[
-        //         width * snap_grid_spacing,
-        //         length * snap_grid_spacing
-        //     ], 
-        //     height=wall_thickness + .01,
-        //     chamfer1=bin_inner_chamfer,
-        //     chamfer2=bin_outer_chamfer, 
-        // )
-        ;
     }
 
+    // bin walls
+    up((snap_grid_spacing - snap_body_width) / 2)
+    diff()
+        cuboid(
+            [
+                width * snap_grid_spacing,
+                length * snap_grid_spacing,
+                height - (snap_grid_spacing - snap_body_width) / 2 + (top_chamfer ? wall_thickness : 0)
+            ], 
+            chamfer=bin_outer_chamfer,
+            edges="Z",
+            anchor=BOTTOM
+        )
+        attach(TOP, TOP, inside=true)
+        // main inner cut
+        cuboid(
+            [
+                width * snap_grid_spacing - wall_thickness * 2,
+                length * snap_grid_spacing - wall_thickness * 2,
+                height - (snap_grid_spacing - snap_body_width) / 2 + 0.02 + (top_chamfer ? wall_thickness : 0)
+            ], 
+            chamfer=bin_inner_chamfer, 
+            edges="Z",
+        )
+        if (top_chamfer) {
+            attach(TOP, TOP, inside=true)
+            // top chamfer cut
+            prismoid(
+                size1=[
+                    width * snap_grid_spacing - wall_thickness * 2,
+                    length * snap_grid_spacing - wall_thickness * 2
+                ], 
+                size2=[
+                    width * snap_grid_spacing,
+                    length * snap_grid_spacing
+                ], 
+                height=wall_thickness + .01,
+                chamfer1=bin_inner_chamfer,
+                chamfer2=bin_outer_chamfer, 
+            );
+        }
+
+    if (top_clips) {
+        // how far the top notch sticks out:
+        _clip_depth = (snap_grid_spacing - wall_thickness * 2) / 2 - snap_body_width / 2;
+        // height is the inset into the top of the bin, plus the extra chamfer along the bottom that doesn't interact with the snap clip:
+        _clip_height = snap_clip_top_offset + _clip_depth + wall_thickness;
+
+        up(height - _clip_height / 2)
+        diff()
+        cuboid(
+            [width * snap_grid_spacing - wall_thickness * 2, length * snap_grid_spacing - wall_thickness * 2, _clip_height],
+            chamfer=bin_inner_chamfer,
+            edges="Z"
+        )
+        attach(CENTER, BOTTOM, inside=true)
+        zflip_copy()
+        down(_clip_height / 2 + 0.02)
+        prismoid(
+            size2=[width * snap_grid_spacing - wall_thickness * 2 - _clip_height, length * snap_grid_spacing - wall_thickness * 2 - _clip_height],
+            size1=[undef, undef],
+            xang=45,
+            yang=45,
+            height=_clip_height / 2 + 0.02,
+            chamfer=bin_inner_chamfer
+        )
+        attach(CENTER, CENTER, inside=true)
+        cuboid(
+            [
+                snap_body_width + snap_grid_spacing * (width - 1),
+                snap_body_width + snap_grid_spacing * (length - 1),
+                snap_clip_top_offset * 2
+            ],
+            chamfer=bin_inner_chamfer,
+            edges="Z"
+        )
+        ;
+    }
 }
 
 // back_half(y=0, convexity=50)
-snap_grid();
+snap_grid(outer_snap_clips_only=use_outer_snap_clips_only);
 
 // up(snap_thickness/2)
-back_half(y=0, convexity=50)
+// back_half(y=0, convexity=50)
 bin_shell();
