@@ -52,13 +52,15 @@ module snap(directional=false, hollow_center=hollow_snaps, row=0, col=0, outer_s
                     fwd(snap_body_width / 2 - .05)
                     up(snap_thickness - snap_clip_thickness - snap_clip_top_offset)
                     prism_stack(
-                        base=[snap_clip_width / 2, 0.1, snap_clip_thickness],
+                        base=[snap_clip_width, 0.1, snap_clip_thickness],
                         segments=[
                             [snap_clip_thickness / 3, asin(snap_clip_depth / snap_clip_thickness * 3)],
                             [snap_clip_thickness / 3, 0],
                             [snap_clip_thickness / 3, -asin(snap_clip_depth / snap_clip_thickness * 3)],
                         ],
-                        zchamfer=0
+                        zchamfer=0,
+                        wall_thickness=0.05,
+                        hollow=false
                     );
                 }
 
@@ -128,9 +130,8 @@ module snap(directional=false, hollow_center=hollow_snaps, row=0, col=0, outer_s
 }
 
 module snap_grid(outer_snap_clips_only=false) {
-    // grid_copies(spacing=snap_grid_spacing, n=[width, length])
     right((width - 1) * snap_grid_spacing / 2)
-    fwd((length - 1) * snap_grid_spacing / 2)
+    back((length - 1) * snap_grid_spacing / 2)
     for (row=[0:width-1], col=[0:length-1]) {
         left(row * snap_grid_spacing)
         fwd(col * snap_grid_spacing)

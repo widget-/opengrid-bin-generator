@@ -15,9 +15,9 @@ and Jan's work here: https://github.com/jp-embedded/opengrid
 The openGrid system is created by David D. https://www.printables.com/model/1214361-opengrid-walldesk-mounting-framework-and-ecosystem
 */
 
-// include <BOSL2/std.scad>
 include <./lib/constants.scad>
 include <./modules/snap.scad>
+include <./modules/bin.scad>
 
 
 /* [Size settings] */
@@ -87,119 +87,144 @@ bin_inner_chamfer = snap_body_corner_chamfer - wall_thickness * 2 * sqrt(2);
 use_outer_snap_clips_only = outer_snap_clips_only == "auto" ? (snap_thickness == 6.8) : outer_snap_clips_only;
 
 module bin_shell() {
-    $overlap = 0.01;
-    up((snap_grid_spacing - snap_body_width) / 2)
-    diff()
+    // $overlap = 0.01;
+    // up((snap_grid_spacing - snap_body_width) / 2)
+    // diff()
 
-    // base to connect snaps to full size of bin walls
-    cuboid([width * snap_grid_spacing, length * snap_grid_spacing, wall_thickness], chamfer=bin_outer_chamfer, edges="Z", anchor=BOTTOM) {
-        attach(BOTTOM, TOP)
-        grid_copies(spacing=snap_grid_spacing, n=[width, length])
-        // Connect the top of each snap to the bin base using 45 degree chamfers, to make sure it prints well and leaves a bit of
-        // clearance above the grid since overhangs can droop slightly.
-        prismoid(
-            size1=[snap_body_width, snap_body_width],
-            size2=[snap_grid_spacing, snap_grid_spacing],
-            height=(snap_grid_spacing - snap_body_width) / 2,
-            chamfer=bin_outer_chamfer,
-        );
+    // // base to connect snaps to full size of bin walls
+    // cuboid([width * snap_grid_spacing, length * snap_grid_spacing, wall_thickness], chamfer=bin_outer_chamfer, edges="Z", anchor=BOTTOM) {
+    //     attach(BOTTOM, TOP)
+    //     grid_copies(spacing=snap_grid_spacing, n=[width, length])
+    //     // Connect the top of each snap to the bin base using 45 degree chamfers, to make sure it prints well and leaves a bit of
+    //     // clearance above the grid since overhangs can droop slightly.
+    //     prismoid(
+    //         size1=[snap_body_width, snap_body_width],
+    //         size2=[snap_grid_spacing, snap_grid_spacing],
+    //         height=(snap_grid_spacing - snap_body_width) / 2,
+    //         chamfer=bin_outer_chamfer,
+    //     );
 
-        if (hollow_snaps) {
-            attach(TOP, TOP, inside=true)
-            grid_copies(spacing=snap_grid_spacing, n=[width, length])
-            // snap->bin connection chamfer inner cut
-            prismoid(
-                size1=[snap_body_width - back_cut_offset_to_edge * 2 - back_cut_thickness * 2 - wall_thickness * sqrt(2), snap_body_width - back_cut_offset_to_edge * 2 - back_cut_thickness * 2 - wall_thickness * sqrt(2)],
-                size2=[snap_grid_spacing - wall_thickness * sqrt(2) / 2, snap_grid_spacing - wall_thickness * sqrt(2) / 2],
-                height=(snap_grid_spacing - wall_thickness * sqrt(2) / 2 - (snap_body_width - back_cut_offset_to_edge * 2 - back_cut_thickness * 2 - wall_thickness * sqrt(2))) / 2,
-                chamfer=bin_inner_chamfer,
-            );
-        }
-    }
+    //     if (hollow_snaps) {
+    //         attach(TOP, TOP, inside=true)
+    //         grid_copies(spacing=snap_grid_spacing, n=[width, length])
+    //         // snap->bin connection chamfer inner cut
+    //         prismoid(
+    //             size1=[snap_body_width - back_cut_offset_to_edge * 2 - back_cut_thickness * 2 - wall_thickness * sqrt(2), snap_body_width - back_cut_offset_to_edge * 2 - back_cut_thickness * 2 - wall_thickness * sqrt(2)],
+    //             size2=[snap_grid_spacing - wall_thickness * sqrt(2) / 2, snap_grid_spacing - wall_thickness * sqrt(2) / 2],
+    //             height=(snap_grid_spacing - wall_thickness * sqrt(2) / 2 - (snap_body_width - back_cut_offset_to_edge * 2 - back_cut_thickness * 2 - wall_thickness * sqrt(2))) / 2,
+    //             chamfer=bin_inner_chamfer,
+    //         );
+    //     }
+    // }
 
-    // bin walls
-    up((snap_grid_spacing - snap_body_width) / 2)
-    diff()
-        cuboid(
-            [
-                width * snap_grid_spacing,
-                length * snap_grid_spacing,
-                height - (snap_grid_spacing - snap_body_width) / 2 + (top_chamfer ? wall_thickness : 0)
-            ], 
-            chamfer=bin_outer_chamfer,
-            edges="Z",
-            anchor=BOTTOM
-        )
-        attach(TOP, TOP, inside=true)
-        // main inner cut
-        cuboid(
-            [
-                width * snap_grid_spacing - wall_thickness * 2,
-                length * snap_grid_spacing - wall_thickness * 2,
-                height - (snap_grid_spacing - snap_body_width) / 2 + 0.02 + (top_chamfer ? wall_thickness : 0)
-            ], 
-            chamfer=bin_inner_chamfer, 
-            edges="Z",
-        )
-        if (top_chamfer) {
-            attach(TOP, TOP, inside=true)
-            // top chamfer cut
-            prismoid(
-                size1=[
-                    width * snap_grid_spacing - wall_thickness * 2,
-                    length * snap_grid_spacing - wall_thickness * 2
-                ], 
-                size2=[
-                    width * snap_grid_spacing,
-                    length * snap_grid_spacing
-                ], 
-                height=wall_thickness + .01,
-                chamfer1=bin_inner_chamfer,
-                chamfer2=bin_outer_chamfer, 
-            );
-        }
+    // // bin walls
+    // up((snap_grid_spacing - snap_body_width) / 2)
+    // diff()
+    //     cuboid(
+    //         [
+    //             width * snap_grid_spacing,
+    //             length * snap_grid_spacing,
+    //             height - (snap_grid_spacing - snap_body_width) / 2 + (top_chamfer ? wall_thickness : 0)
+    //         ], 
+    //         chamfer=bin_outer_chamfer,
+    //         edges="Z",
+    //         anchor=BOTTOM
+    //     )
+    //     attach(TOP, TOP, inside=true)
+    //     // main inner cut
+    //     cuboid(
+    //         [
+    //             width * snap_grid_spacing - wall_thickness * 2,
+    //             length * snap_grid_spacing - wall_thickness * 2,
+    //             height - (snap_grid_spacing - snap_body_width) / 2 + 0.02 + (top_chamfer ? wall_thickness : 0)
+    //         ], 
+    //         chamfer=bin_inner_chamfer, 
+    //         edges="Z",
+    //     )
+    //     if (top_chamfer) {
+    //         attach(TOP, TOP, inside=true)
+    //         // top chamfer cut
+    //         prismoid(
+    //             size1=[
+    //                 width * snap_grid_spacing - wall_thickness * 2,
+    //                 length * snap_grid_spacing - wall_thickness * 2
+    //             ], 
+    //             size2=[
+    //                 width * snap_grid_spacing,
+    //                 length * snap_grid_spacing
+    //             ], 
+    //             height=wall_thickness + .01,
+    //             chamfer1=bin_inner_chamfer,
+    //             chamfer2=bin_outer_chamfer, 
+    //         );
+    //     }
 
-    if (top_clips) {
-        // how far the top notch sticks out:
-        _clip_depth = (snap_grid_spacing - wall_thickness * 2) / 2 - snap_body_width / 2;
-        // height is the inset into the top of the bin, plus the extra chamfer along the bottom that doesn't interact with the snap clip:
-        _clip_height = snap_clip_top_offset + _clip_depth + wall_thickness;
+    // if (top_clips) {
+    //     // how far the top notch sticks out:
+    //     _clip_depth = (snap_grid_spacing - wall_thickness * 2) / 2 - snap_body_width / 2;
+    //     // height is the inset into the top of the bin, plus the extra chamfer along the bottom that doesn't interact with the snap clip:
+    //     _clip_height = snap_clip_top_offset + _clip_depth + wall_thickness;
 
-        up(height - _clip_height / 2)
-        diff()
-        cuboid(
-            [width * snap_grid_spacing - wall_thickness * 2, length * snap_grid_spacing - wall_thickness * 2, _clip_height],
-            chamfer=bin_inner_chamfer,
-            edges="Z"
-        )
-        attach(CENTER, BOTTOM, inside=true)
-        zflip_copy()
-        down(_clip_height / 2 + 0.02)
-        prismoid(
-            size2=[width * snap_grid_spacing - wall_thickness * 2 - _clip_height, length * snap_grid_spacing - wall_thickness * 2 - _clip_height],
-            size1=[undef, undef],
-            xang=45,
-            yang=45,
-            height=_clip_height / 2 + 0.02,
-            chamfer=bin_inner_chamfer
-        )
-        attach(CENTER, CENTER, inside=true)
-        cuboid(
-            [
-                snap_body_width + snap_grid_spacing * (width - 1),
-                snap_body_width + snap_grid_spacing * (length - 1),
-                snap_clip_top_offset * 2
-            ],
-            chamfer=bin_inner_chamfer,
-            edges="Z"
-        )
-        ;
-    }
+    //     up(height - _clip_height / 2)
+    //     diff()
+    //     cuboid(
+    //         [width * snap_grid_spacing - wall_thickness * 2, length * snap_grid_spacing - wall_thickness * 2, _clip_height],
+    //         chamfer=bin_inner_chamfer,
+    //         edges="Z"
+    //     )
+    //     attach(CENTER, BOTTOM, inside=true)
+    //     zflip_copy()
+    //     down(_clip_height / 2 + 0.02)
+    //     prismoid(
+    //         size2=[width * snap_grid_spacing - wall_thickness * 2 - _clip_height, length * snap_grid_spacing - wall_thickness * 2 - _clip_height],
+    //         size1=[undef, undef],
+    //         xang=45,
+    //         yang=45,
+    //         height=_clip_height / 2 + 0.02,
+    //         chamfer=bin_inner_chamfer
+    //     )
+    //     attach(CENTER, CENTER, inside=true)
+    //     cuboid(
+    //         [
+    //             snap_body_width + snap_grid_spacing * (width - 1),
+    //             snap_body_width + snap_grid_spacing * (length - 1),
+    //             snap_clip_top_offset * 2
+    //         ],
+    //         chamfer=bin_inner_chamfer,
+    //         edges="Z"
+    //     )
+    //     ;
+    // }
 }
-
-// back_half(y=0, convexity=50)
-snap_grid(outer_snap_clips_only=use_outer_snap_clips_only);
 
 // up(snap_thickness/2)
 // back_half(y=0, convexity=50)
-bin_shell();
+// bin_shell();
+render()
+left(snap_grid_spacing / 2+ 1)
+back_half() {
+    bin(
+        width=width,
+        length=length,
+        height=height,
+        wall_thickness=wall_thickness,
+        hollow_snaps=hollow_snaps,
+        outer_chamfer=bin_outer_chamfer
+    );
+    snap_grid(outer_snap_clips_only=use_outer_snap_clips_only);
+}
+
+render()
+right(snap_grid_spacing / 2 + 1)
+back_half() {
+    $overlap = 1;
+    bin(
+        width=width,
+        length=length,
+        height=height,
+        wall_thickness=wall_thickness,
+        hollow_snaps=hollow_snaps,
+        outer_chamfer=bin_outer_chamfer
+    );
+    snap_grid(outer_snap_clips_only=use_outer_snap_clips_only);
+}
