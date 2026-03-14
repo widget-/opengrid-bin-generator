@@ -1,0 +1,32 @@
+{
+    "files.exclude": {
+        "**/.git": true,
+        "**/.svn": true,
+        "**/.hg": true,
+        "**/CVS": true,
+        "**/.DS_Store": true,
+        "**/*.stl": true,
+        "**/*.3mf": true
+    },
+    "chat.tools.terminal.autoApprove": {
+        "cmd /c \"set \\\"PATH=..\\\\OpenSCAD;%PATH%\\\" && openscad --hardwarnings": {
+            "approve": true
+        },
+        "/^cmd /c \"\\\\\"C:\\\\Program Files\\\\OpenSCAD\\\\openscad\\.exe\\\\\" --hardwarnings -o test-overlap1\\.png -D '\\$overlap=1;include<opengrid-bin\\.scad>' -D '\\$fn=72'\"$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "/^cmd /c 'C:\\\\Program Files\\\\OpenSCAD\\\\openscad\\.exe' --hardwarnings -o \"test\\.png\" -D `\\$overlap=1 \\.\\\\opengrid-bin\\.scad$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "cmd /c 'C:\\Program Files\\OpenSCAD\\openscad.exe' --hardwarnings": {
+            "approve": true
+        },
+        ".\\opengrid-bin.scad": true,
+        "/^cmd /c 'del test\\.png'$/": {
+            "approve": true,
+            "matchCommandLine": true
+        }
+    }
+}
