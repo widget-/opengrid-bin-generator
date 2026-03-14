@@ -49,4 +49,14 @@ snap_clip_vertical_offset = snap_clip_thickness_fill == "fill"
 bin_outer_chamfer = snap_body_corner_chamfer - snap_corner_edge_height * sqrt(2);
 bin_inner_chamfer = snap_body_corner_chamfer - wall_thickness * 2 * sqrt(2);
 
-snap();
+$overlap = .02;
+
+snap(
+    directional=snap_directional_top_row,
+    hollow_snaps=hollow_snaps,
+    outer_snap_clips_only=outer_snap_clips_only == "auto" ? (snap_thickness == 6.8) : outer_snap_clips_only,
+    wall_thickness=wall_thickness,
+    snap_thickness=snap_thickness,
+    snap_clip_thickness=snap_clip_thickness,
+    back_cut_offset_to_edge=back_cut_offset_to_edge
+);

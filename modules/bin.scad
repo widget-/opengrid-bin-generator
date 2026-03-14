@@ -99,7 +99,7 @@ module bin_snap_connector(
                 zchamfer=bin_inner_chamfer,
                 hollow=false,
                 solid_floor=false,
-                extra_bottom=$overlap
+                extra_bottom=0
             );
         }
         up(wall_thickness * 2)
@@ -153,7 +153,7 @@ module bin_walls(
 module bin(
     width = 1, // units of snap grid
     length = 1, // units of snap grid
-    height = 50, // mm
+    height = 10, // mm
     wall_thickness = 1, // mm
     outer_chamfer = 0, // mm
     hollow_snaps = true, // if the snaps are hollow the connector should be too

@@ -50,3 +50,16 @@ snap_clip_wings = [LEFT+FRONT, RIGHT+FRONT, LEFT+BACK, RIGHT+BACK];
 // distance from top of snap to top of clip
 snap_clip_top_offset = 1.4;
 
+// 12 light rainbow debug colors
+_debug_colors = [
+    "#00FFFF",
+    "#4264ff",
+    "#ff43ff",
+    "#ff9e42",
+    "#b2ff42",
+    "#42c6ff",
+    "#b264ff",
+    "#ff5656",
+    "#ffe242",
+    "#42ff9e",
+];

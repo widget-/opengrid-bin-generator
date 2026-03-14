@@ -14,8 +14,6 @@ and Jan's work here: https://github.com/jp-embedded/opengrid
 
 The openGrid system is created by David D. https://www.printables.com/model/1214361-opengrid-walldesk-mounting-framework-and-ecosystem
 */
-// include <BOSL2/std.scad>
-
 include <../lib/shapes.scad>
 include <../lib/distributors.scad>
 include <../lib/transforms.scad>
@@ -23,13 +21,11 @@ include <../lib/transforms.scad>
 include <../lib/constants.scad>
 
 // no-bosl version of snap
-module snap(directional=false, hollow_center=hollow_snaps, row=0, col=0, outer_snap_clips_only=false, wall_thickness=1) {
+module snap(directional=false, hollow_snaps=false, row=0, col=0, outer_snap_clips_only=false, wall_thickness=1, snap_thickness=8, snap_clip_thickness=grid_clip_height, back_cut_offset_to_edge=side_cut_depth) {
     bin_outer_chamfer = snap_body_corner_chamfer - snap_corner_edge_height * sqrt(2);
     bin_inner_chamfer = snap_body_corner_chamfer - wall_thickness * 2 * sqrt(2);
 
 
-    // render()
-    // back_half()
     down(snap_thickness) {
         difference() {
             union() {
@@ -97,7 +93,8 @@ module snap(directional=false, hollow_center=hollow_snaps, row=0, col=0, outer_s
                         solid_floor=true
                     );
                 }
-            }
+            } // end union
+
             // clear out the awkward point where the two chamfer sizes interact
             if (hollow_snaps) {
                 up(snap_thickness - back_cut_offset_to_edge - back_cut_thickness)
@@ -129,7 +126,7 @@ module snap(directional=false, hollow_center=hollow_snaps, row=0, col=0, outer_s
     }
 }
 
-module snap_grid(outer_snap_clips_only=false) {
+module snap_grid(width=1, length=1, outer_snap_clips_only=false, directional=false) {
     right((width - 1) * snap_grid_spacing / 2)
     back((length - 1) * snap_grid_spacing / 2)
     for (row=[0:width-1], col=[0:length-1]) {
