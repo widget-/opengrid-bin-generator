@@ -91,6 +91,37 @@ function _prefix_sums(values) =
     )
     concat([_first], [ for (r = _rest_sums) _first + r ]);
 
+// Extracts per-segment vertical chamfer values.
+//
+// Each segment can optionally include a third element:
+//   [height, angle, [start_zchamfer, end_zchamfer]]
+//
+// If a segment does not specify a chamfer list, it inherits the previous
+// chamfer value.
+//
+// The segment can optionally specify two values: [start_zchamfer, end_zchamfer].
+// Either value can be `undef` to inherit the previous effective value.
+// If only one value is given, it applies to both start and end.
+function _segment_zchamfers(segments, prev_chamfer) =
+    len(segments) == 0 ? [prev_chamfer] :
+    let (
+        _seg = segments[0],
+        _rest = len(segments) <= 1 ? [] : [ for (i = [1 : len(segments) - 1]) segments[i] ],
+        // Safely handle the optional chamfer sublist. If it is `undef`, treat
+        // it as missing.
+        _info_raw = len(_seg) > 2 ? _seg[2] : [],
+        _info = is_undef(_info_raw) ? [] : _info_raw,
+
+        // Interpret `undef` as "inherit the previous value".
+        _raw_start = len(_info) > 0 ? _info[0] : undef,
+        _start = is_undef(_raw_start) ? prev_chamfer : _raw_start,
+
+        // If end is missing/undef, use the start value.
+        _raw_end = len(_info) > 1 ? _info[1] : _raw_start,
+        _end = is_undef(_raw_end) ? _start : _raw_end
+    )
+    concat([_start], _segment_zchamfers(_rest, _end));
+
 // Sweeps a sequence of 2D profiles along Z to build a single polyhedron.
 // All profiles must have the same number of vertices and consistent winding.
 module _sweep_polyhedron(profiles, zs, convexity=10) {
@@ -330,10 +361,21 @@ module hollowable_rect_prism(
     * Each segment is [height, angle]. `angle` is the slope angle in degrees
     * (0 = vertical, positive = outward taper, negative = inward taper).
     *
+    * Segments can optionally override the per-slice vertical chamfer using
+    * a third element: [height, angle, [start_zchamfer, end_zchamfer]].
+    *
+    * Since OpenSCAD does not allow omitting list elements, use `undef` to
+    * indicate "inherit the previous chamfer" (e.g. [undef, 2] or [1, undef]).
+    *
+    * The `zchamfer` parameter is the initial vertical edge chamfer, and it is
+    * inherited by subsequent segments unless overridden.
+    *
     * Example:
     *   prism_stack(
     *     base=[20,20],
-    *     segments=[[8, 0], [4, 10]],
+    *     // 1st segment: 8mm tall, vertical walls, start chamfer 0.5, end chamfer 0.5
+    *     // 2nd segment: 4mm tall, 10° taper, keep previous chamfer values
+    *     segments=[[8, 0, [0.5, 0.5]], [4, 10]],
     *     wall_thickness=1,
     *     zchamfer=0.5,
     *     hollow=true,
@@ -379,28 +421,51 @@ module prism_stack(
         }
     }
 
+    // Outer segment definition includes base/top chamfers but also preserves
+    // any per-segment zchamfer overrides (segments[i][2]).
     _segments_outer = concat(
-        base_chamfer > 0 ? [[base_chamfer, 45]] : [],
+        base_chamfer > 0 ? [[base_chamfer, 45, undef]] : [],
         [
             for (i = [0 : len(segments) - 1])
                 [
                     segments[i][0]
                         - (i == 0 ? base_chamfer : 0)
                         - (i == len(segments) - 1 ? top_chamfer : 0),
-                    segments[i][1]
+                    segments[i][1],
+                    len(segments[i]) > 2 ? segments[i][2] : undef
                 ]
         ],
-        top_chamfer > 0 ? [[top_chamfer, -45]] : []
+        top_chamfer > 0 ? [[top_chamfer, -45, undef]] : []
     );
-    
-    // Inner segments do not use top_chamfer or base_chamfer.
-    _segments_inner = [
-        for (i = [0 : len(segments) - 1])
-            [
-                segments[i][0],
-                segments[i][1]
-            ]
-    ];
+
+    // Compute a per-slice vertical chamfer (zchamfer) profile, including any
+    // per-segment overrides. The resulting list has length len(_segments_outer)+1.
+    _outer_zchamfers = _segment_zchamfers(_segments_outer, zchamfer);
+
+    // If we add an extra bottom slice, duplicate the first chamfer value so the
+    // arrays remain aligned (one chamfer value per Z boundary).
+    if (extra_bottom > 0) {
+        _outer_zchamfers = concat([_outer_zchamfers[0]], _outer_zchamfers);
+    }
+
+    // Inner chamfers are offset inward by the wall thickness (projected onto
+    // the 45° chamfer direction), so the inner surface remains parallel.
+    _inner_zchamfers_all = [ for (c = _outer_zchamfers) max(c - wall_thickness / sqrt(2), 0) ];
+
+    // Inner segments should match the outer segment heights, but without the
+    // base chamfer taper. This ensures the inner cutout maintains a consistent
+    // wall thickness and does not “shrink” with the base chamfer.
+    _segments_inner = concat(
+        base_chamfer > 0 ? [[base_chamfer, 0]] : [],
+        [
+            for (i = [0 : len(segments) - 1])
+                [
+                    segments[i][0] - (i == 0 ? base_chamfer : 0)
+                        - (i == len(segments) - 1 ? top_chamfer : 0),
+                    segments[i][1]
+                ]
+        ]
+    );
 
     // Convert segment definitions into useful derived values.
     // Each segment is [height, angle].
@@ -422,18 +487,68 @@ module prism_stack(
         _segment_tops
     );
 
-    _outer_profiles = [
-        for (z = _outer_zs)
-            _chamfered_rect_points(_clamp_base(_base_size_at_z(z, base, _segments_outer)), zchamfer)
+    // When a base chamfer exists, the bottom-most footprint is reduced by the
+    // chamfer amount, then expands back to `base` over `base_chamfer` height.
+    _outer_base_start = base_chamfer > 0
+        ? [ base[0] - base_chamfer*2, base[1] - base_chamfer*2 ]
+        : base;
+
+    // Inner cutout should not follow the base chamfer; it should be based on the
+    // original `base` and wall thickness.
+    _inner_base_start = [
+        base[0] - wall_thickness*2,
+        base[1] - wall_thickness*2
     ];
+
+    if (_outer_base_start[0] <= 0 || _outer_base_start[1] <= 0) {
+        echo("prism_stack: outer base (with chamfer) is non-positive", _outer_base_start,
+             "base", base, "base_chamfer", base_chamfer);
+    }
+    if (_inner_base_start[0] <= 0 || _inner_base_start[1] <= 0) {
+        echo("prism_stack: inner base (with chamfer/wall_thickness) is non-positive", _inner_base_start,
+             "base", base, "wall_thickness", wall_thickness, "base_chamfer", base_chamfer);
+    }
+
+    _outer_profiles = [
+        for (i = [0 : len(_outer_zs) - 1])
+            _chamfered_rect_points(
+                _clamp_base(_base_size_at_z(_outer_zs[i], _outer_base_start, _segments_outer)),
+                _outer_zchamfers[i]
+            )
+    ];
+
+    // Debug: expose the generated outer profile vertices and computed base sizes.
+    // This helps confirm that the outer profile at the main body matches the
+    // requested `base` size.
+    _outer_base_sizes = [ for (z = _outer_zs) _base_size_at_z(z, _outer_base_start, _segments_outer) ];
+    _outer_last_index = len(_outer_profiles) - 1;
+
+    // Determine which slice represents the start of the main body (after base
+    // chamfer). This is where the outer footprint should equal `base`.
+    _outer_body_index = base_chamfer > 0 ? 1 : 0;
+    _outer_body_size = _outer_base_sizes[_outer_body_index];
+
+    _outer_base_deltas = [ _outer_body_size[0] - base[0], _outer_body_size[1] - base[1] ];
+    if (extra_debug != "" && max(abs(_outer_base_deltas[0]), abs(_outer_base_deltas[1])) > 1e-6) {
+        echo("prism_stack: computed outer body size differs from requested base", base,
+             "computed", _outer_body_size, "delta", _outer_base_deltas);
+    }
+
+    if (extra_debug != "") {
+        echo("prism_stack debug:", extra_debug);
+        echo("  base", base, "wall_thickness", wall_thickness, "segments", segments);
+        echo("  outer_zs", _outer_zs);
+        echo("  outer_base_sizes", _outer_base_sizes);
+        echo("  outer_profile[0] (z=0)", _outer_profiles[0]);
+        echo("  outer_profile[last] (z", _outer_zs[_outer_last_index], ")", _outer_profiles[_outer_last_index]);
+    }
 
     if (!hollow || wall_thickness <= 0) {
         _sweep_polyhedron(_outer_profiles, _outer_zs);
     } else {
-        _inner_base = [ base[0] - wall_thickness * 2 + base_chamfer * 2, base[1] - wall_thickness * 2 + base_chamfer * 2 ];
-        if (_inner_base[0] <= 0 || _inner_base[1] <= 0) {
-            echo("prism_stack: inner base <= 0 (hollow not possible)", _inner_base,
-                 "base", base, "wall_thickness", wall_thickness);
+        if (_inner_base_start[0] <= 0 || _inner_base_start[1] <= 0) {
+            echo("prism_stack: inner base (start) <= 0 (hollow not possible)", _inner_base_start,
+                 "base", base, "wall_thickness", wall_thickness, "base_chamfer", base_chamfer);
             _sweep_polyhedron(_outer_profiles, _outer_zs);
         } else {
             _inner_zchamfer = max(zchamfer - wall_thickness / sqrt(2), 0);
@@ -444,13 +559,28 @@ module prism_stack(
 
             _inner_zs = concat(
                 [_inner_start],
-                [ for (z = _outer_zs) if (z > _inner_start && z < _inner_end) z ],
+                [ for (i = [0 : len(_outer_zs) - 1])
+                    if (_outer_zs[i] > _inner_start && _outer_zs[i] < _inner_end)
+                        _outer_zs[i]
+                ],
                 [_inner_end]
             );
 
+            _inner_zchamfers = concat(
+                [_inner_zchamfers_all[0]],
+                [ for (i = [0 : len(_outer_zs) - 1])
+                    if (_outer_zs[i] > _inner_start && _outer_zs[i] < _inner_end)
+                        _inner_zchamfers_all[i]
+                ],
+                [_inner_zchamfers_all[len(_inner_zchamfers_all) - 1]]
+            );
+
             _inner_profiles = [
-                for (z = _inner_zs)
-                    _chamfered_rect_points(_clamp_base(_base_size_at_z(z, _inner_base, _segments_inner)), _inner_zchamfer)
+                for (i = [0 : len(_inner_zs) - 1])
+                    _chamfered_rect_points(
+                        _clamp_base(_base_size_at_z(_inner_zs[i], _inner_base_start, _segments_inner)),
+                        _inner_zchamfers[i]
+                    )
             ];
 
             difference() {
