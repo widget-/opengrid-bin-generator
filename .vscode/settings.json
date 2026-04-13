@@ -27,6 +27,19 @@
         "/^cmd /c 'del test\\.png'$/": {
             "approve": true,
             "matchCommandLine": true
-        }
+        },
+        "/^cmd /c \"dir test\\.png\"$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "cmd /c \"C:\\PROGRA~1\\OpenSCAD\\openscad.exe --hardwarnings": {
+            "approve": true
+        },
+        "openscad": true,
+        "rm test.png": true,
+        "/^rm .*\\.png$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
     }
 }
