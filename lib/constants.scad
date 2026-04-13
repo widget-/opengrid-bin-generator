@@ -3,45 +3,121 @@ BACK = 180;
 RIGHT = 270;
 FRONT = 0;
 
-// measurements
-snap_body_width = 24.8;
+/**
+  * OpenGrid system units
+  */
 
-snap_grid_spacing = 28;
+// Size of a tile in the OpenGrid system.
+grid_spacing = 28;
 
-directional_arrow_depth = 0.2;
-directional_slant_depth_standard = 0.8;
-directional_slant_depth_lite = 0.2;
+// The thickness of the wall surrounding a snap. Total wall thickness is double this.
+grid_wall_width = 1.5;
 
+/**
+  * Measurements
+  *
+  * These were taken from the provided base snap STEP file.
+  *
+  * Some are (close) approximations, such as the shape of the clip notch.
+  */
 
-basic_nub_width = 10.8;
-basic_nub_height_standard = 2; //0.1
-basic_nub_height_lite = 1.8;
-basic_nub_depth = 0.4;
-basic_nub_top_width = 6.8;
-basic_nub_top_angle = 35;
-basic_nub_bottom_angle = 35;
-basic_nub_fillet_radius = 15;
+// Tolerance to give between the snap grid and snap clips.
+snap_to_grid_tolerance_offset = 0.1;
 
+/**
+  * Main body size measurements
+  */
 
-back_cut_length = 12.4;
-back_cut_thickness = 1;
-back_cut_offset_to_top = 0.6;
+// 
+snap_body_width = 25 - snap_to_grid_tolerance_offset * 2;
 
-side_cut_thickness = 0.4; //0.1
-side_cut_depth = 0.8; //0.1
-side_cut_offset_to_top = 0.8; //0.1
+// 
+snap_body_main_width = 15;
 
-snap_body_corner_outer_diagonal = 2.7 + 1 / sqrt(2);
-snap_body_corner_chamfer = snap_body_corner_outer_diagonal * sqrt(2);
-snap_body_corner_inner_diagonal = snap_body_width * sqrt(2) / 2 - snap_body_corner_outer_diagonal;
-snap_corner_edge_height = 1.5;
-snap_body_top_corner_extrude = 1.2;
+// The width of the outer chamfer. No matter what I try, I cannot figure out where this number comes from in the reference model.
+snap_body_chamfer_width = 4.81838;
+
+// Thickness of a standard snap.
+snap_body_thickness_full = 6.8;
+
+// Thickness of a "lite" snap.
+snap_body_thickness_lite = 4;
+
+// Thickness of an unofficial "half-standard" snap. This allows two snaps to fit on both sides of a standard-thickness grid.
+snap_body_thickness_half_standard = snap_body_thickness_full / 2;
+
+/**
+  * Top corner "wing" measurements
+  */
+
+// The stubby end of the corner wing's vertical thickness.
+corner_wing_outer_thickness = 0.4;
+
+// The overall thickness of the corner wing.
+corner_wing_thickness = (snap_body_chamfer_width - corner_wing_outer_thickness) / sqrt(2) / 2;
+
+//
+corner_wing_chamfer = snap_body_chamfer_width - corner_wing_thickness;
+
+/**
+  * Clip measurements
+  *
+  * The edge clips are a slightly-rounded chamfered shape in the original model.
+  *
+  * This project attempts to approximate them with only a chamfer, as large smooth fillets
+  * can be expensive to render in OpenSCAD.
+  */
+
+// Width of the largest part of the clip
+// edge_clip_width = 11 - snap_to_grid_tolerance_offset * 2;
+// TODO implement edge clip chamfer and revert this
+edge_clip_width = (11 - snap_to_grid_tolerance_offset * 2) / 2;
+
+// Height of the largest part of the clip
+edge_clip_height = 2;
+
+// Depth of the clip. This is how far it will stick out from the snap.
+edge_clip_depth = .5 - snap_to_grid_tolerance_offset;
+
+// The distance between the top of the snap and the start of the top of the clip.
+edge_clip_distance_from_top = 1.4;
+
+// Chamfer angle of the top/bottom of the clip.
+edge_clip_vertical_chamfer_angle = 35;
+
+// Chamfer angle of the left/right of the clip.
+edge_clip_horizontal_chamfer_angle = 80;
+
+/**
+  * Clip cutout measurements
+  *
+  * The clips have the area above and behind them removed to allow the flexing
+  * of the print to act as a retention mechanism of the snap.
+  *
+  * The "back" cutout is the vertical one, starting from the base of the snap.
+  *
+  * The "side" cutout is the horizontal one, just above the clip.
+  */
+
+// Width of both the back and side cutouts.
+cutout_width = 12;
+
+// Distance between the top of the snap and the start of both cutouts.
+cutout_distance_from_top = 0.8;
+
+// Thickness of the back cutout.
+back_cutout_thickness = 0.6;
+
+// Distance from the side of the snap to the start of the back cutout.
+back_cutout_distance_from_edge = 1 - back_cutout_thickness / 2;
+
+// Height of the side cutout.
+side_cutout_height = 0.4;
+
+/**
+  * Extra constants
+  */
 snap_bottom_edge_chamfer = 0.2;
-
-snap_clip_width = 10.8;
-snap_clip_depth = 0.4;
-
-grid_clip_height = 1.8;
 
 snap_clip_edges_normal = [LEFT, FRONT, RIGHT, BACK];
 snap_clip_edges_directional = [LEFT, FRONT, RIGHT];
@@ -52,14 +128,14 @@ snap_clip_top_offset = 1.4;
 
 // 12 light rainbow debug colors
 _debug_colors = [
-    "#00FFFF",
-    "#4264ff",
-    "#ff43ff",
-    "#ff9e42",
-    "#b2ff42",
-    "#42c6ff",
-    "#b264ff",
-    "#ff5656",
-    "#ffe242",
-    "#42ff9e",
+    "00FFFF",
+    "4264ff",
+    "ff43ff",
+    "ff9e42",
+    "b2ff42",
+    "42c6ff",
+    "b264ff",
+    "ff5656",
+    "ffe242",
+    "42ff9e",
 ];

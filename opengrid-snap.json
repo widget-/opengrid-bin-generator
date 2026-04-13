@@ -1,0 +1,16 @@
+{
+    "fileFormatVersion": "1",
+    "parameterSets": {
+        "New set 1": {
+            "$slop": "-0.050000000000000003",
+            "fast_preview": "true",
+            "hollow_snaps": "true",
+            "outer_snap_clips_only": "auto",
+            "snap_clip_thickness_fill": "false",
+            "snap_directional_top_row": "true",
+            "snap_thickness": "6.7999999999999998",
+            "strong_clips": "false",
+            "wall_thickness": "1"
+        }
+    }
+}

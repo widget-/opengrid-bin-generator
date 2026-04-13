@@ -1,4 +1,3 @@
-
 include <./lib/constants.scad>
 include <./modules/snap.scad>
 
@@ -46,11 +45,13 @@ snap_clip_vertical_offset = snap_clip_thickness_fill == "fill"
     ? 0
     : (snap_thickness - snap_clip_thickness) / 2 - snap_clip_top_offset;
     
-bin_outer_chamfer = snap_body_corner_chamfer - snap_corner_edge_height * sqrt(2);
-bin_inner_chamfer = snap_body_corner_chamfer - wall_thickness * 2 * sqrt(2);
+bin_outer_chamfer = snap_body_chamfer_width;//snap_body_corner_chamfer - snap_corner_edge_height * sqrt(2);
+bin_inner_chamfer = snap_body_chamfer_width - wall_thickness * 2 * sqrt(2);
 
 $overlap = .02;
 
+// render()
+// back_half()
 snap(
     directional=snap_directional_top_row,
     hollow_snaps=hollow_snaps,

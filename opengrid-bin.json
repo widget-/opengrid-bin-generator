@@ -1,0 +1,25 @@
+{
+    "fileFormatVersion": "1",
+    "parameterSets": {
+        "New set 1": {
+            "$slop": "-0.050000000000000003",
+            "divider_height_percent": "80",
+            "divider_sections_x": "1",
+            "divider_sections_y": "1",
+            "dividers": "false",
+            "fast_preview": "true",
+            "height": "40",
+            "hollow_snaps": "true",
+            "length": "3.5",
+            "outer_snap_clips_only": "auto",
+            "snap_clip_thickness_fill": "false",
+            "snap_directional_top_row": "true",
+            "snap_thickness": "6.7999999999999998",
+            "strong_clips": "false",
+            "top_chamfer": "true",
+            "top_clips": "true",
+            "wall_thickness": "1",
+            "width": "1"
+        }
+    }
+}

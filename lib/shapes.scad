@@ -413,7 +413,7 @@ module prism_stack(
         }
     }
 
-    if (base[0] < wall_thickness*2 || base[1] < wall_thickness*2) {
+    if (hollow && (base[0] < wall_thickness*2 || base[1] < wall_thickness*2)) {
         echo("prism_stack: input base smaller than twice wall thickness", base,
              "wall_thickness", wall_thickness);
         if (extra_debug != "") {
@@ -504,7 +504,7 @@ module prism_stack(
         echo("prism_stack: outer base (with chamfer) is non-positive", _outer_base_start,
              "base", base, "base_chamfer", base_chamfer);
     }
-    if (_inner_base_start[0] <= 0 || _inner_base_start[1] <= 0) {
+    if (hollow && (_inner_base_start[0] <= 0 || _inner_base_start[1] <= 0)) {
         echo("prism_stack: inner base (with chamfer/wall_thickness) is non-positive", _inner_base_start,
              "base", base, "wall_thickness", wall_thickness, "base_chamfer", base_chamfer);
     }

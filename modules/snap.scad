@@ -20,39 +20,56 @@ include <../lib/transforms.scad>
 
 include <../lib/constants.scad>
 
-// no-bosl version of snap
-module snap(directional=false, hollow_snaps=false, row=0, col=0, outer_snap_clips_only=false, wall_thickness=1, snap_thickness=8, snap_clip_thickness=grid_clip_height, back_cut_offset_to_edge=side_cut_depth) {
-    bin_outer_chamfer = snap_body_corner_chamfer - snap_corner_edge_height * sqrt(2);
-    bin_inner_chamfer = snap_body_corner_chamfer - wall_thickness * 2 * sqrt(2);
+module snap_outer_shell(
+    snap_thickness = 6.8,
+    wall_thickness = 1,
+    hollow_snaps = true
+) {
+    prism_stack(
+        base=[snap_body_width, snap_body_width],
+        segments=[
+            [snap_thickness - corner_wing_thickness - corner_wing_outer_thickness, 0],
+            [corner_wing_thickness, 0, [undef, corner_wing_chamfer]],
+            [corner_wing_outer_thickness, 0]
+        ],
+        wall_thickness=back_cut_offset_to_edge,
+        zchamfer=snap_body_chamfer_width,
+        base_chamfer=snap_bottom_edge_chamfer,
+        top_chamfer=0,
+        hollow=hollow_snaps,
+        solid_floor=false
+    );
+}
 
-
+module snap(
+    directional=false,
+    hollow_snaps=false,
+    row=0,
+    col=0,
+    outer_snap_clips_only=false,
+    wall_thickness=1,
+    snap_thickness=8,
+    snap_clip_thickness=grid_clip_height,
+    back_cut_offset_to_edge=back_cut_offset_to_edge
+) {
     down(snap_thickness) {
         difference() {
             union() {
                 // main outer shell
-                prism_stack(
-                    base=[snap_body_width, snap_body_width],
-                    segments=[
-                        [snap_thickness, 0]
-                    ],
-                    wall_thickness=wall_thickness,
-                    zchamfer=snap_body_corner_chamfer,
-                    base_chamfer=snap_bottom_edge_chamfer,
-                    top_chamfer=0,
-                    hollow=hollow_snaps,
-                    solid_floor=false
-                );
+                snap_outer_shell(snap_thickness=snap_thickness, wall_thickness=wall_thickness, hollow_snaps=hollow_snaps);
 
                 zrot_copies(angles=[0, 90, 180, 270]) {
+                    // _edge_clip_angled_segment_length = edge_clip_depth / sin(edge_clip_vertical_chamfer_angle);
+                    _edge_clip_angled_segment_length = .6; // TODO
                     // clip notches
-                    fwd(snap_body_width / 2 - .05)
-                    up(snap_thickness - snap_clip_thickness - snap_clip_top_offset)
+                    fwd(snap_body_width / 2 - .1)
+                    up(snap_thickness - edge_clip_height - snap_clip_top_offset)
                     prism_stack(
-                        base=[snap_clip_width, 0.1, snap_clip_thickness],
+                        base=[edge_clip_width, 0.2],
                         segments=[
-                            [snap_clip_thickness / 3, asin(snap_clip_depth / snap_clip_thickness * 3)],
-                            [snap_clip_thickness / 3, 0],
-                            [snap_clip_thickness / 3, -asin(snap_clip_depth / snap_clip_thickness * 3)],
+                            [_edge_clip_angled_segment_length , edge_clip_vertical_chamfer_angle],
+                            [edge_clip_height - _edge_clip_angled_segment_length * 2, 0],
+                            [_edge_clip_angled_segment_length, -edge_clip_vertical_chamfer_angle],
                         ],
                         zchamfer=0,
                         wall_thickness=0.05,
@@ -62,76 +79,90 @@ module snap(directional=false, hollow_snaps=false, row=0, col=0, outer_snap_clip
 
                 // since the clips require cutouts, there's an "inner" shell mostly just for hollow mode
                 if (hollow_snaps) {
+                    _hollow_base_width = snap_body_width - back_cut_offset_to_edge * 2 - back_cutout_thickness * 2;
+                    _outer_shell_connection_point = (snap_thickness - edge_clip_distance_from_top);
+                    // first segment is vertical, second connects the two shells at the top with a 45 degree outward angle
+                    _first_segment = _outer_shell_connection_point - (snap_body_width - _hollow_base_width) / 2;
+                    _second_segment = (snap_body_width - _hollow_base_width) / 2;
                     prism_stack(
-                        base=[
-                            snap_body_width - back_cut_offset_to_edge * 2 - back_cut_thickness * 2,
-                            snap_body_width - back_cut_offset_to_edge * 2 - back_cut_thickness * 2
-                        ],
+                        base=[_hollow_base_width, _hollow_base_width],
                         segments=[
-                            [snap_thickness - back_cut_offset_to_edge - back_cut_thickness, 0],
-                            [back_cut_offset_to_edge + back_cut_thickness, 45]
+                            [_first_segment, 0],
+                            [snap_thickness - _first_segment - _second_segment, 0],
+                            [_second_segment, 45, [undef, corner_wing_chamfer]],
                         ],
                         wall_thickness=wall_thickness,
-                        zchamfer=bin_outer_chamfer,
-                        base_chamfer=wall_thickness * 2,
+                        zchamfer=snap_body_chamfer_width - (snap_body_width - _hollow_base_width),
+                        base_chamfer=snap_bottom_edge_chamfer,
                         top_chamfer=0,
                         hollow=hollow_snaps,
                         solid_floor=true
                     );
-                    // connect the corners on the bottom
-                    prism_stack(
-                        base=[
-                            snap_body_width - back_cut_offset_to_edge * 2 - back_cut_thickness * 2 , 
-                            snap_body_width - back_cut_offset_to_edge * 2 - back_cut_thickness * 2 
-                        ],
-                        segments=[
-                            [wall_thickness * 2, 0]
-                        ],
-                        zchamfer=wall_thickness,
-                        base_chamfer=wall_thickness / 2,
-                        hollow=true,
-                        solid_floor=true
-                    );
+
                 }
             } // end union
 
-            // clear out the awkward point where the two chamfer sizes interact
-            if (hollow_snaps) {
-                up(snap_thickness - back_cut_offset_to_edge - back_cut_thickness)
-                prism_stack(
-                    base=[
-                        snap_body_width - back_cut_offset_to_edge * 2 - back_cut_thickness * 2,
-                        snap_body_width - back_cut_offset_to_edge * 2 - back_cut_thickness * 2
-                    ],
-                    segments=[
-                        [back_cut_offset_to_edge + back_cut_thickness, 45]
-                    ],
-                    wall_thickness=wall_thickness,
-                    zchamfer=bin_inner_chamfer,
-                    base_chamfer=wall_thickness,
-                    top_chamfer=0,
-                    hollow=false,
-                    solid_floor=false
-                );
-            }
-
             zrot_copies(angles=[0, 90, 180, 270]) {
                 // horizontal clip cutouts
-                fwd(snap_body_width / 2 - back_cut_offset_to_edge / 2 + back_cut_thickness / 2)
-                up(snap_thickness - back_cut_offset_to_top - back_cut_thickness / 2)
-                rotate([90, 0, 0])
-                zchamfered_cube(size=[back_cut_length, side_cut_thickness, back_cut_offset_to_edge+back_cut_thickness], chamfer=side_cut_thickness/3);
+                fwd(snap_body_width / 2 + .1)
+                up(snap_thickness - cutout_distance_from_top - side_cutout_height / 2)
+                rotate([-90, 0, 0])
+                // zchamfered_cube(
+                //     size=[cutout_width, side_cutout_height, back_cut_offset_to_edge + .1],
+                //     chamfer=side_cutout_height/3
+                // );
+                prism_stack(
+                    base=[cutout_width, side_cutout_height],
+                    segments=[
+                        [back_cut_offset_to_edge +  back_cutout_thickness / 2, 0],
+                        [side_cutout_height / 2, -45],
+                    ],
+                    zchamfer=side_cutout_height/3,
+                    hollow=false
+                );
+
+                // vertical clip cutouts
+                fwd(snap_body_width / 2 - back_cut_offset_to_edge -  back_cutout_thickness / 2)
+                up(-side_cutout_height / 2)
+                prism_stack(
+                    base=[cutout_width, back_cutout_thickness],
+                    segments=[
+                        [snap_thickness - cutout_distance_from_top - side_cutout_height / 2, 0],
+                        [back_cutout_thickness / 2, -45],
+                    ],
+                    zchamfer=back_cutout_thickness/3,
+                    hollow=false
+                );
             }
         }
     }
 }
 
-module snap_grid(width=1, length=1, outer_snap_clips_only=false, directional=false) {
-    right((width - 1) * snap_grid_spacing / 2)
-    back((length - 1) * snap_grid_spacing / 2)
+module snap_grid(
+    width=1,
+    length=1,
+    snap_thickness=8,
+    snap_clip_thickness=grid_clip_height,
+    snap_clip_vertical_offset=0,
+    directional_top_row=false,
+    outer_snap_clips_only=false,
+    wall_thickness=1
+) {
+    right((width - 1) * grid_spacing / 2)
+    back((length - 1) * grid_spacing / 2)
     for (row=[0:width-1], col=[0:length-1]) {
-        left(row * snap_grid_spacing)
-        fwd(col * snap_grid_spacing)
-        snap(directional=snap_directional_top_row && row == 0, row=row, col=col, outer_snap_clips_only=outer_snap_clips_only);
+        left(row * grid_spacing)
+        fwd(col * grid_spacing)
+        snap(
+            directional=directional_top_row && row == 0,
+            hollow_snaps=hollow_snaps,
+            row=row,
+            col=col,
+            // outer_snap_clips_only=outer_snap_clips_only,
+            wall_thickness=wall_thickness,
+            snap_thickness=snap_thickness,
+            snap_clip_thickness=snap_clip_thickness,
+            back_cut_offset_to_edge=back_cut_offset_to_edge
+        );
     }
 }

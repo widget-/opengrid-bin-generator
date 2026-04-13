@@ -1,24 +1,6 @@
-/* 
-Licensed Creative Commons Attribution 4.0 International
-
----
-
-This openSCAD file requires the BOSL2 library. Get it at https://github.com/BelfrySCAD/BOSL2/wiki#installation
-
----
-
-Based on measurements from opengrid_parametric_snap.scad by mitufy. https://github.com/mitufy/opengrid-projects
-
-mitufy's work is inspired by BlackjackDuck's work here: https://github.com/AndyLevesque/QuackWorks
-and Jan's work here: https://github.com/jp-embedded/opengrid
-
-The openGrid system is created by David D. https://www.printables.com/model/1214361-opengrid-walldesk-mounting-framework-and-ecosystem
-*/
-
 include <./lib/constants.scad>
 include <./modules/snap.scad>
 include <./modules/bin.scad>
-
 
 /* [Size settings] */
 // Width, in grid tiles, of the bin.
@@ -57,6 +39,20 @@ top_chamfer = true;
 // Adds an inner ridge at the top of the bin walls to allow bins to snap into each other or add lids.
 top_clips = true;
 
+/* [Divider settings] */
+
+// Enable dividers
+dividers = false;
+
+// Dividers along the X direction. Splits "Width" into this many sections
+divider_sections_x = 1; // [1:1:10]
+
+// Dividers along the Y direction. Splits "Length" into this many sections
+divider_sections_y = 1; // [1:1:10]
+
+// Percent of the way up the bin that the dividers go. 100 means they go all the way to the top, through the clips. Default 80%.
+divider_height_percent = 80; // [10:10:100]
+
 /* [Print settings] */
 // Wall thickness. Should be a multiple of your printer's line width.
 wall_thickness = 1;
@@ -80,36 +76,41 @@ snap_clip_thickness = snap_clip_thickness_fill
 snap_clip_vertical_offset = snap_clip_thickness_fill == "fill"
     ? 0
     : (snap_thickness - snap_clip_thickness) / 2 - snap_clip_top_offset;
-    
-bin_outer_chamfer = snap_body_corner_chamfer - snap_corner_edge_height * sqrt(2);
-bin_inner_chamfer = snap_body_corner_chamfer - wall_thickness * 2 * sqrt(2);
 
 use_outer_snap_clips_only = outer_snap_clips_only == "auto" ? (snap_thickness == 6.8) : outer_snap_clips_only;
 
 module test_bin() {
     bin(
-        // width=width,
-        // length=length,
-        // height=height,
-        // wall_thickness=wall_thickness,
-        // hollow_snaps=hollow_snaps,
-        // outer_chamfer=bin_outer_chamfer
+        width=width,
+        length=length,
+        height=height,
+        wall_thickness=wall_thickness,
+        outer_chamfer=snap_body_chamfer_width,
+        hollow_snaps=hollow_snaps,
+        top_chamfer=top_chamfer,
+        top_clips=top_clips,
+        dividers=dividers,
+        dividers_x=divider_sections_x - 1,
+        dividers_y=divider_sections_y - 1,
+        divider_height_percent=divider_height_percent,
+        snap_thickness=snap_thickness
     );
-    snap_grid();
+    snap_grid(
+        width=width,
+        length=length,
+        snap_thickness=snap_thickness,
+        snap_clip_thickness=snap_clip_thickness,
+        snap_clip_vertical_offset=snap_clip_vertical_offset,
+        directional_top_row=snap_directional_top_row,
+        outer_snap_clips_only=use_outer_snap_clips_only,
+        wall_thickness=wall_thickness
+    );
 }
 
-// up(snap_thickness/2)
-// back_half(y=0, convexity=50)
-// bin_shell();
-// render()
-left(snap_grid_spacing / 2+ 1)
-back_half() {
-    test_bin();
-}
 
-// render()
-right(snap_grid_spacing / 2 + 1)
-back_half() {
-    // overlap testing removed
+$overlap = 0.01;
+render()
+//back_half() 
+{
     test_bin();
 }
