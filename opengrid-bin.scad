@@ -17,7 +17,7 @@ height = 100; //[5:5:300]
 // Inner body of snaps will be mostly hollow, which extends the usable area of bins a little bit.
 hollow_snaps = true;
 
-// Use "Half-standard" if you plan on attaching to both sides of a full-size grid.
+// "Full" is the most stable and best for wall-mounted grids. Use "Half-standard" if you plan on attaching to both sides of a full-size grid.
 snap_thickness = 6.8; //[6.8:Standard - 6.8mm, 4:Lite - 4mm, 3.4:Half-standard - 3.4mm]
 
 // "Fill" will extend the clip to be the same size as a directional tab when the snap thickness is set to to standard.
@@ -51,7 +51,10 @@ divider_sections_x = 1; // [1:1:10]
 divider_sections_y = 1; // [1:1:10]
 
 // Percent of the way up the bin that the dividers go. 100 means they go all the way to the top, through the clips. Default 80%.
-divider_height_percent = 80; // [10:10:100]
+divider_height_percent = 100; // [10:10:100]
+
+// Normal = leaves room for the selected snap thickness ; Safe = leaves room for max snap thickness ; Minimum = Leaves only room for "Lite" snaps ; None = goes completely to the top
+divider_height_mode = "normal"; // ["normal", "safe", "minimum", "none"]
 
 /* [Print settings] */
 // Wall thickness. Should be a multiple of your printer's line width.
@@ -77,7 +80,16 @@ snap_clip_vertical_offset = snap_clip_thickness_fill == "fill"
     ? 0
     : (snap_thickness - snap_clip_thickness) / 2 - snap_clip_top_offset;
 
-use_outer_snap_clips_only = outer_snap_clips_only == "auto" ? (snap_thickness == 6.8) : outer_snap_clips_only;
+use_outer_snap_clips_only = outer_snap_clips_only == "normal" ? (snap_thickness == 6.8) : outer_snap_clips_only;
+
+divider_top_spacing = 
+    divider_height_mode == "none"
+        ? 0
+    : divider_height_mode == "minimum"
+        ? snap_body_thickness_lite
+    : divider_height_mode == "safe"
+        ? snap_body_thickness_full
+    : snap_thickness; // "normal" / invalid
 
 module test_bin() {
     bin(
@@ -93,7 +105,8 @@ module test_bin() {
         dividers_x=divider_sections_x - 1,
         dividers_y=divider_sections_y - 1,
         divider_height_percent=divider_height_percent,
-        snap_thickness=snap_thickness
+        snap_thickness=snap_thickness,
+        divider_top_spacing=divider_top_spacing,
     );
     snap_grid(
         width=width,
@@ -110,7 +123,7 @@ module test_bin() {
 
 $overlap = 0.01;
 render()
-//back_half() 
+back_half() 
 {
     test_bin();
 }
