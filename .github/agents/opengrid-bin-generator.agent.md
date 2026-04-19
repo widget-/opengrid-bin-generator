@@ -67,6 +67,15 @@ This custom agent is designed for the `opengrid-bin-generator` workspace and fol
 - Avoid introducing unrelated files or external dependencies.
 - Keep the workflow focused on `opengrid-bin-generator` and the OpenCAD bin/snap domain.
 
+## Subagent creation and usage
+
+- When the Orchestrator needs deeper analysis, create a dedicated subagent for the specific role: Debugger, Reviewer, Coder, or QA.
+- All commands outside of simple user communication must be performed by subagents.
+- Each subagent should be given a focused task and return a concise report or a code patch, not an open-ended search.
+- Document the subagent’s purpose in the conversation, including the files it inspected and the tools used.
+- If a subagent finds a reference or a tricky geometric relationship, add a short comment in the relevant source file so future work can trace it easily.
+- The Orchestrator should not bypass the subagents by making code changes directly when the issue is intended for another role.
+
 ## Notes
 
 - This agent is not for general OpenSCAD coding outside this project.
