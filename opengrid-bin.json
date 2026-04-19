@@ -20,6 +20,27 @@
             "top_clips": "true",
             "wall_thickness": "1",
             "width": "1"
+        },
+        "1x4_test": {
+            "$slop": "-0.050000000000000003",
+            "divider_height_mode": "none",
+            "divider_height_percent": "100",
+            "divider_sections_x": "6",
+            "divider_sections_y": "1",
+            "dividers": "true",
+            "fast_preview": "true",
+            "height": "60",
+            "hollow_snaps": "true",
+            "length": "2",
+            "outer_snap_clips_only": "true",
+            "snap_clip_thickness_fill": "false",
+            "snap_directional_top_row": "false",
+            "snap_thickness": "3.3999999999999999",
+            "strong_clips": "false",
+            "top_chamfer": "true",
+            "top_clips": "true",
+            "wall_thickness": "1",
+            "width": "6"
         }
     }
 }

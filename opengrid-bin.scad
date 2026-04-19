@@ -80,7 +80,7 @@ snap_clip_vertical_offset = snap_clip_thickness_fill == "fill"
     ? 0
     : (snap_thickness - snap_clip_thickness) / 2 - snap_clip_top_offset;
 
-use_outer_snap_clips_only = outer_snap_clips_only == "normal" ? (snap_thickness == 6.8) : outer_snap_clips_only;
+use_outer_snap_clips_only = outer_snap_clips_only == "auto" ? (snap_thickness == 6.8) : outer_snap_clips_only == "true";
 
 divider_top_spacing = 
     divider_height_mode == "none"
@@ -97,7 +97,7 @@ module test_bin() {
         length=length,
         height=height,
         wall_thickness=wall_thickness,
-        outer_chamfer=snap_body_chamfer_width,
+        outer_chamfer=corner_wing_chamfer,
         hollow_snaps=hollow_snaps,
         top_chamfer=top_chamfer,
         top_clips=top_clips,
@@ -116,14 +116,15 @@ module test_bin() {
         snap_clip_vertical_offset=snap_clip_vertical_offset,
         directional_top_row=snap_directional_top_row,
         outer_snap_clips_only=use_outer_snap_clips_only,
-        wall_thickness=wall_thickness
+        wall_thickness=wall_thickness,
+        hollow_snaps=hollow_snaps,
     );
 }
 
 
 $overlap = 0.01;
 render()
-back_half() 
+// back_half() 
 {
     test_bin();
 }

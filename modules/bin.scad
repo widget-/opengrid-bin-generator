@@ -29,7 +29,7 @@ module bin_outer_volume(
         prism_stack(
             base=[snap_body_width + offset, snap_body_width + offset],
             segments=[
-                [(grid_spacing - snap_body_width) / 2, 45, [undef, snap_body_chamfer_width]],
+                [(grid_spacing - snap_body_width) / 2, 45, [undef, outer_chamfer]],
                 [height - (grid_spacing - snap_body_width) / 2 + (top_chamfer ? wall_thickness : 0), 0]
             ],
             zchamfer=outer_chamfer,
@@ -40,11 +40,11 @@ module bin_outer_volume(
     up(wall_thickness)
     prism_stack(
         base=[
-            width * grid_spacing - wall_thickness - snap_body_chamfer_width * sqrt(2) + offset * 2,
-            length * grid_spacing - wall_thickness - snap_body_chamfer_width * sqrt(2) + offset * 2
+            width * grid_spacing - wall_thickness - outer_chamfer * sqrt(2) + offset * 2,
+            length * grid_spacing - wall_thickness - outer_chamfer * sqrt(2) + offset * 2
         ],
         segments=[
-            [wall_thickness, 45, [undef, snap_body_chamfer_width]],
+            [wall_thickness, 45, [undef, outer_chamfer]],
             [height - wall_thickness * 2 + (top_chamfer ? wall_thickness : 0), 0]
         ],
         zchamfer=outer_chamfer,
@@ -101,7 +101,7 @@ module bin_snap_connector(
                 segments=hollow_snaps
                 ? (top_clips
                     ? [
-                        [(grid_spacing - snap_body_width) / 2, 45, [undef, snap_body_chamfer_width - wall_thickness/4]],
+                        [(grid_spacing - snap_body_width) / 2, 45, [undef, corner_wing_chamfer - wall_thickness/4]],
                         [height - (grid_spacing - snap_body_width) / 2 - _top_clip_depth - _top_clip_height, 0],
                         [_top_clip_depth, -45],
                         [_top_clip_height, 0],
@@ -113,14 +113,14 @@ module bin_snap_connector(
                     ]
                 ) : (top_clips
                     ? [                       
-                        [(grid_spacing - snap_body_width) / 2, 45, [undef, snap_body_chamfer_width - wall_thickness/4]],
+                        [(grid_spacing - snap_body_width) / 2, 45, [undef, corner_wing_chamfer - wall_thickness/4]],
                         [height - (grid_spacing - snap_body_width) - _top_clip_depth - _top_clip_height, 0],
                         [_top_clip_depth, -45],
                         [_top_clip_height, 0],
                         [_top_clip_depth + wall_thickness, 45],
                         [1, 0]
                     ] : [
-                        [(grid_spacing - snap_body_width) / 2, 45, [undef, snap_body_chamfer_width - wall_thickness/4]],
+                        [(grid_spacing - snap_body_width) / 2, 45, [undef, corner_wing_chamfer - wall_thickness/4]],
                         [height - (grid_spacing - snap_body_width) / 2, 0],
                     ]
                 ),
@@ -135,8 +135,8 @@ module bin_snap_connector(
         up((grid_spacing - snap_body_width) / 2) // top of bridge section
         prism_stack(
             base=[
-                width * grid_spacing - wall_thickness * 3 - corner_wing_chamfer * sqrt(2),
-                length * grid_spacing - wall_thickness * 3 - corner_wing_chamfer * sqrt(2)
+                width * grid_spacing - wall_thickness * 2 - corner_wing_chamfer * 2/sqrt(3),
+                length * grid_spacing - wall_thickness * 2 - corner_wing_chamfer * 2/sqrt(3)
             ],
             segments=top_clips
                 ? [
@@ -253,7 +253,7 @@ module bin(
         height=height,
         wall_thickness=wall_thickness,
         hollow_snaps=hollow_snaps,
-        outer_chamfer=corner_wing_chamfer,
+        outer_chamfer=outer_chamfer,
         top_chamfer=top_chamfer,
         top_clips=top_clips,
         snap_clip_top_offset=snap_clip_top_offset
@@ -268,7 +268,7 @@ module bin(
             snap_thickness = snap_thickness,
             top_chamfer = top_chamfer,
             top_clips = top_clips,
-            outer_chamfer = corner_wing_chamfer,
+            outer_chamfer = outer_chamfer,
             dividers_x = divider_sections_x - 1,
             dividers_y = divider_sections_y - 1,
             divider_height_percent = divider_height_percent,
